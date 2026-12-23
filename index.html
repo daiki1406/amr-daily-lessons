@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMR Learning Hub</title><style>body{font:16px/1.8 system-ui,sans-serif;background:#f1f5f9;color:#172b40;margin:0}header{background:#12334c;color:white;padding:32px}main{max-width:850px;margin:auto;padding:24px}a{color:#075985}article,section{background:white;border-radius:12px;padding:24px;margin:16px 0}button,input,select,textarea{font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:8px;box-sizing:border-box}button{background:#075985;color:white;cursor:pointer}textarea{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#64748b}</style><header><h1>AMR Learning Hub</h1>機械設計者のための毎日のAMR講座<br><a style="color:white" href="../amr-learning-hub/">AMR技術まとめサイトへ →</a></header><main id="app">読み込み中…</main><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMR Learning Hub</title><style>body{font:16px/1.8 system-ui,sans-serif;background:#f1f5f9;color:#172b40;margin:0}header{background:#12334c;color:white;padding:32px}main{max-width:850px;margin:auto;padding:24px}a{color:#075985}article,section{background:white;border-radius:12px;padding:24px;margin:16px 0}button,input,select,textarea{font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:8px;box-sizing:border-box}button{background:#075985;color:white;cursor:pointer}textarea{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#64748b}article>div{overflow:auto}article{overflow-wrap:anywhere}article p,output{white-space:pre-line}article section{background:#f0f7fa;padding:16px}h3{border-left:4px solid teal;padding-left:12px;margin-top:2em}table{border-collapse:collapse;width:100%;min-width:360px}td,th{padding:8px;border:1px solid #d0dce6;text-align:left}th{background:#164668;color:white}label,output{display:block;margin:12px 0}input[type=range]{display:block;width:100%;accent-color:teal}output,b{color:#075985;font-weight:bold}mjx-container{overflow:auto;max-width:100%}@media(max-width:600px){main,article{padding:12px}}</style><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script><header><h1>AMR Learning Hub</h1>機械設計者のための毎日のAMR講座<br><a style="color:white" href="../amr-learning-hub/">AMR技術まとめサイトへ →</a></header><main id="app">読み込み中…</main><script>
 const app=document.querySelector('#app');
 function add(tag,text,parent=app){
  const node=document.createElement(tag);
@@ -27,7 +27,7 @@ async function start(){
    const s=add('section','',list);
    const a=add('a','第'+n+'回',s); a.href='?lesson='+n;
    const label=add('small','　原文未確認',s);
-   if(names.has(n)||n===24) read(n,names.get(n)).then(l=>{
+   if(names.has(n)||n>=23) read(n,names.get(n)).then(l=>{
     if(!l)return;
     a.textContent+='　'+l.title;
     label.textContent='　'+(l.verified===true?'原文確認済み':'原文未確認');
@@ -42,18 +42,18 @@ async function start(){
  add('a','← 講座一覧').href='./';
  if(!/^[1-9]\d*$/.test(id))throw Error('講座番号を確認してください。');
  const l=await read(Number(id));
- add('h2','第'+id+'回'+(l?'　'+l.title:''));
+ add('h2','AMR基礎講座 第'+id+'回'+(l?'：'+l.title:''));
  if(!l){add('p','原文未確認のため、本文は未掲載です。');return}
  const article=add('article','');
  add('small',l.category,article);
  if(l.verified!==true)add('p','原文未確認。以下は既存の掲載内容です。',article);
- add('pre',l.body,article);
+ if(l.verified)renderLesson(l,article);else add('pre',l.body,article);
  const q=add('textarea','',article);q.placeholder='質問を入力（任意）';
  const copy=add('button',l.verified===true?'教材全文と質問をコピー':'掲載文と質問をコピー',article);
  const status=add('p','コピー後、ChatGPTに貼り付けてください。',article);
  const manual=add('textarea','',article);manual.hidden=true;manual.readOnly=true;
  copy.onclick=async()=>{
-  const data=['以下のAMR教材を前提に、機械設計者向けに日本語で答えてください。','第'+id+'回　'+l.title,l.body,'質問：'+q.value].join('\n');
+  const data=['以下のAMR教材を前提に、機械設計者向けに日本語で答えてください。','AMR基礎講座 第'+id+'回：'+l.title,l.body,'質問：'+q.value].join('\n');
   manual.value=data;
   try{await navigator.clipboard.writeText(data);status.textContent='コピーしました。ChatGPTに貼り付けてください。'}
   catch{manual.hidden=false;manual.select();status.textContent='選択された文章をコピーしてください。'}
@@ -67,6 +67,63 @@ async function read(n,name=String(n).padStart(3,'0')+'.json'){
  const l=await res.json();
  if(Number(l.number)!==n||typeof l.body!=='string')throw Error('教材データを確認してください。');
  return l;
+}
+
+function draw(parent,body){
+ const box=add('div','',parent);
+ box.innerHTML='<svg viewBox="0 0 500 240" width="100%" style="background:#f0f7fa;border-radius:14px" font-size="15" fill="#173950">'+body+'</svg>';
+}
+const line=(x,y,u,v,c='#107b87')=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" stroke-width="3"/>';
+const dot=(x,y,c='#d95f21')=>'<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+c+'"/>';
+const txt=(x,y,t)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'">'+t+'</text>';
+const rad=Math.PI/180;
+function panel(parent,title,fields,fn){
+ const p=add('section','',parent);
+ add('strong',title,p);
+ const inputs=fields.map(([name,min,max,value,step,unit])=>{
+  const label=add('label',name+' ',p),out=add('b','',label),r=add('input','',label);
+  Object.assign(r,{type:'range',min,max,step,value,oninput:update});
+  return {r,out,unit,value};
+ });
+ const graph=add('div','',p),answer=add('output','',p);
+ function update(){
+  const [result,svg]=fn(...inputs.map(({r,out,unit})=>{out.textContent=r.value+unit;return Number(r.value)}));
+  graph.replaceChildren();if(svg)draw(graph,svg);answer.textContent=result;
+ }
+ add('button','初期条件に戻す',p).onclick=()=>{inputs.forEach(({r,value})=>r.value=value);update()};
+ update();
+}
+function renderLesson(l,a){
+ for(const s of l.body.split('\n\n')){
+ const rows=s.split('\n');
+ if(s.startsWith('座標変換シミュレーション')){
+ panel(a,rows[0],[['センサー取付位置 X',-300,500,300,1,' mm'],['センサー取付位置 Y',-300,300,100,1,' mm'],['センサー取付角度',-90,90,30,1,'°'],['センサー正面の障害物までの距離',300,1200,1000,1,' mm']],(x,y,t,d)=>{
+ const X=x+d*Math.cos(t*rad),Y=y+d*Math.sin(t*rad),k=Math.min(320/Math.max(1,X),86/Math.max(1,Math.abs(y),Math.abs(Y)),.26),u=125+x*k,v=120-y*k,m=125+X*k,n=120-Y*k;
+ return ['センサー座標系での障害物位置 ('+d+', 0) mm\n車体座標系に変換した障害物位置\nX座標 '+X.toFixed(1)+' mm　Y座標 '+Y.toFixed(1)+' mm',line(10,120,480,120,'#abc')+line(125,15,125,230,'#abc')+line(125,120,u,v)+line(u,v,m,n,'#d95f21')+dot(u,v,'#107b87')+dot(m,n)+txt(465,145,'X')+txt(105,22,'Y')+txt(Math.max(u,85),v+23,'センサー・測定方向')+txt(m,n-12,'障害物')];
+ });continue}
+ if(s.startsWith('旋回中心から車体原点までの距離')){
+ panel(a,'',[['旋回中心から車体原点までの距離',0,400,200,1,' mm'],['車体の旋回角度',0,360,90,1,'°']],(r,t)=>{
+ const x=250+r*.24*Math.cos(t*rad),y=120-r*.24*Math.sin(t*rad);
+ return ['旋回による車体原点の移動距離（始点と終点の直線距離） '+(2*r*Math.sin(t*rad/2)).toFixed(1)+' mm','<circle cx="250" cy="120" r="'+r*.24+'" stroke="#abc" fill="none"/>'+line(250,120,250+r*.24,120)+line(250,120,x,y)+line(250+r*.24,120,x,y,'#d95f21')+dot(x,y)+txt(185,118,'旋回中心')+txt(391,120,'始点')+txt(x,y-10,'終点')];
+ });continue}
+ if(s.startsWith('フォーク先端の位置誤差計算')){
+ panel(a,rows[0],[['車体原点から移載基準点まで',200,2000,800,1,' mm'],['車体の停止角度誤差',0,3,.5,.01,'°']],(r,t)=>['移載基準点の横方向誤差 '+(r*Math.sin(t*rad)).toFixed(2)+' mm']);continue}
+ if(s.startsWith('時刻のずれによる座標誤差')){
+ panel(a,rows[0],[['AMR走行速度',.1,3,1.5,.1,' m/s'],['測定時刻のずれ',0,300,100,1,' ms']],(v,t)=>['直進時の位置変換誤差 '+Number((v*t).toFixed(2))+' mm']);continue}
+ if(s.startsWith('設計レビュー用チェックリスト')){
+ const p=add('section','',a),title=add('strong',rows.shift(),p),checks=rows.map(row=>{const label=add('label','',p),c=add('input','',label);c.type='checkbox';label.append(row);c.onchange=refresh;return c});
+ function refresh(){title.textContent='設計レビュー用チェックリスト　'+checks.filter(c=>c.checked).length+'/'+checks.length}
+ refresh();add('button','チェックリストをコピー',p).onclick=()=>navigator.clipboard.writeText(rows.map((r,i)=>(checks[i].checked?'☑ ':'☐ ')+r).join('\n'));continue}
+ if(s.startsWith('map 地図座標系')){
+ draw(a,line(150,25,150,145)+line(150,145,80,204,'#d95f21')+line(150,145,250,204,'#d95f21')+line(150,145,415,204,'#d95f21')+rows.slice(0,5).map((t,i)=>txt(i%2?337:150,23+i*30,t)).join('')+rows.slice(5,8).map((t,i)=>txt(80+i*168,225,t)).join(''));add('p',rows.slice(8).join('　'),a);continue}
+ if(s.includes('|')&&rows.every(r=>r.includes('|'))){
+ const table=add('table','',add('div','',a));rows.forEach((row,i)=>{const tr=add('tr','',table);row.split('|').forEach(cell=>add(i?'td':'th',cell,tr))});continue}
+ add(/^\d+\. |^(参考資料|次回予告)$/.test(s)?'h3':s.startsWith('XML\n')?'pre':'p',s.replaceAll('**',''),a);
+ if(s.startsWith('LiDARから障害物までの距離'))draw(a,line(50,110,440,110)+dot(50,110)+dot(140,110)+dot(440,110)+txt(50,85,'車体中心')+txt(140,85,'LiDAR')+txt(440,85,'障害物')+txt(95,140,'300 mm')+txt(290,140,'1,000 mm')+line(50,170,440,170)+txt(245,195,'1,300 mm'));
+ if(s==='ROSで一般的に使用される車体座標系')draw(a,line(250,140,430,175)+line(250,140,85,195)+line(250,140,250,28)+txt(450,180,'X 前方')+txt(70,218,'Y 左方')+txt(250,21,'Z 上方')+dot(250,140));
+ if(s.startsWith('odom：'))draw(a,line(50,200,450,40)+line(50,200,300,100,'#d95f21')+line(300,100,300,140,'#d95f21')+line(300,140,450,80,'#d95f21')+txt(360,40,'odom 10.2m')+txt(390,140,'map 10.0m'));
+ }
+ if(window.MathJax?.typesetPromise)MathJax.typesetPromise([a]);
 }
 start().catch(e=>add('p',e.message));
 </script></html>
