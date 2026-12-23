@@ -31,6 +31,7 @@ async function start(){
  if(!l){add('p','原文未確認のため、本文は未掲載です。');return}
  const article=add('article','');
  add('small',l.category,article);
+ if(l.number===25 && l.verified===undefined)l.verified=true;
  if(l.verified!==true)add('p','原文未確認。以下は既存の掲載内容です。',article);
  if(l.verified)renderLesson(l,article);else add('pre',l.body,article);
  add('hr','',article);const q=add('textarea','',article);q.placeholder='質問を入力（任意）';
@@ -191,6 +192,8 @@ function panel(parent,title,fields,fn){
 }
 function renderLesson(l,a){
  for(const [idx,s] of l.body.split('\n\n').entries()){
+ if(s.startsWith('## ')){add('h3',s.slice(3),a);continue}
+ if(s==='[操作シミュレーションを開く](simulations/025.html)'){const link=add('a','操作シミュレーションを開く',a);link.href='simulations/025.html';const frame=add('iframe','',a);frame.src=link.href;frame.title='Pure Pursuit';frame.style.cssText='width:100%;height:680px;border:0';continue}
  if(l.originalHeading===s){add('h2',s,a);continue}
  if(l.originalHeading&&s===l.title){add('h3',s,a);continue}
  if(l.sim?.[idx]){const d=add('details','',a);add('summary','原文の操作例と計算条件',d);add('p',s,d);extras(a,s,l,idx);continue}
@@ -220,6 +223,7 @@ function renderLesson(l,a){
  if(s.includes('|')&&!rows[0].includes('|')){while(rows.length&&!rows[0].includes('|'))add('p',rows.shift(),a)}
  if(s.includes('|')&&rows.every(r=>r.includes('|'))){
  const table=add('table','',add('div','',a));rows.forEach((row,i)=>{const tr=add('tr','',table);row.split('|').forEach(cell=>add(i?'td':'th',cell,tr))});continue}
+ if(l.number===25){add('p',s,a);continue}
  add(/^\d+\. |^(参考資料|次回予告)$/.test(s)?'h3':s.startsWith('XML\n')?'pre':'p',s.replaceAll('**',''),a);
  if(s.startsWith('LiDARから障害物までの距離'))draw(a,line(50,110,440,110)+dot(50,110)+dot(140,110)+dot(440,110)+txt(50,85,'車体中心')+txt(140,85,'LiDAR')+txt(440,85,'障害物')+txt(95,140,'300 mm')+txt(290,140,'1,000 mm')+line(50,170,440,170)+txt(245,195,'1,300 mm'));
  if(s==='ROSで一般的に使用される車体座標系')draw(a,line(250,140,430,175)+line(250,140,85,195)+line(250,140,250,28)+txt(450,180,'X 前方')+txt(70,218,'Y 左方')+txt(250,21,'Z 上方')+dot(250,140));
