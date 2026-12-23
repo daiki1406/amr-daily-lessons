@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMR Learning Hub</title><style>body{font:16px/1.8 system-ui,sans-serif;background:#f1f5f9;color:#172b40;margin:0}header{background:#12334c;color:white;padding:32px}main{max-width:850px;margin:auto;padding:24px}a{color:#075985}article,section{background:white;border-radius:12px;padding:24px;margin:16px 0}button,input,select,textarea{font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:8px;box-sizing:border-box}button{background:#075985;color:white;cursor:pointer}textarea{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#64748b}article>div{overflow:auto}article{overflow-wrap:anywhere}article p,output{white-space:pre-line}article section{background:#f0f7fa;padding:16px}h3{border-left:4px solid teal;padding-left:12px;margin-top:2em}table{border-collapse:collapse;width:100%;min-width:360px}td,th{padding:8px;border:1px solid #d0dce6;text-align:left}th{background:#164668;color:white}label,output{display:block;margin:12px 0}input[type=range]{display:block;width:100%;accent-color:teal}output,b{color:#075985;font-weight:bold}mjx-container{overflow:auto;max-width:100%}@media(max-width:600px){main,article{padding:12px}}</style><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script><header><h1>AMR Learning Hub</h1>機械設計者のための毎日のAMR講座<br><a style="color:white" href="../amr-learning-hub/">AMR技術まとめサイトへ →</a></header><main id="app">読み込み中…</main><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMR Learning Hub</title><style>body{font:16px/1.8 system-ui,sans-serif;background:#f1f5f9;color:#172b40;margin:0}header{background:#12334c;color:white;padding:32px}main{max-width:850px;margin:auto;padding:24px}a{color:#075985}article,section{background:white;border-radius:12px;padding:24px;margin:16px 0}button,input,select,textarea{font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:8px;box-sizing:border-box}button{background:#075985;color:white;cursor:pointer}textarea{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#64748b}article>div{overflow:auto}article{overflow-wrap:anywhere}summary{cursor:pointer;color:#075985}article p,output{white-space:pre-line}article section{background:#f0f7fa;padding:16px}h3{border-left:4px solid teal;padding-left:12px;margin-top:2em}table{border-collapse:collapse;width:100%;min-width:360px}td,th{padding:8px;border:1px solid #d0dce6;text-align:left}th{background:#164668;color:white}label,output{display:block;margin:12px 0}input[type=range]{display:block;width:100%;accent-color:teal}output,b{color:#075985;font-weight:bold}mjx-container{overflow:auto;max-width:100%}@media(max-width:600px){main,article{padding:12px}}</style><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script><header><h1>AMR Learning Hub</h1>機械設計者のための毎日のAMR講座<br><a style="color:white" href="../amr-learning-hub/">AMR技術まとめサイトへ →</a></header><main id="app">読み込み中…</main><script>
 const app=document.querySelector('#app');
 function add(tag,text,parent=app){
  const node=document.createElement(tag);
@@ -13,47 +13,32 @@ async function start(){
   filter.ariaLabel='カテゴリー';
   add('option','すべて',filter);
   const list=add('div','');
-  const numbers=new Set(Array.from({length:24},(_,i)=>i+1));
-  const names=new Map();
-  try{
-   const res=await fetch('https://api.github.com/repos/daiki1406/amr-daily-lessons/contents/lessons');
-   if(!res.ok)throw Error();
-   for(const f of await res.json()) if(/^\d+\.json$/.test(f.name)){
-    const n=parseInt(f.name); numbers.add(n); names.set(n,f.name);
-   }
-  }catch{add('p','最新の一覧を取得できないため、第24回までを表示しています。',list)}
+  const entries=await (await fetch('list.json')).json();
   const categories=new Set();
-  for(const n of [...numbers].sort((a,b)=>a-b)){
+  for(const {id:n,title,category} of entries){
    const s=add('section','',list);
-   const a=add('a','第'+n+'回',s); a.href='?lesson='+n;
-   const label=add('small','　原文未確認',s);
-   if(names.has(n)||n>=23) read(n,names.get(n)).then(l=>{
-    if(!l)return;
-    a.textContent+='　'+l.title;
-    label.textContent='　'+(l.verified===true?'原文確認済み':'原文未確認');
-    s.dataset.category=l.category;
-    if(!categories.has(l.category)){categories.add(l.category);add('option',l.category,filter)}
-    filter.onchange();
-   }).catch(()=>label.textContent='　取得失敗');
+   const a=add('a','第'+parseInt(n)+'回　'+title,s);a.href='?lesson='+n;
+   add('small','　'+category,s);s.dataset.category=category;
+   if(!categories.has(category)){categories.add(category);add('option',category,filter)}
   }
   filter.onchange=()=>{for(const s of list.querySelectorAll('section'))s.hidden=filter.selectedIndex>0&&s.dataset.category!==filter.value};
   return;
  }
  add('a','← 講座一覧').href='./';
- if(!/^[1-9]\d*$/.test(id))throw Error('講座番号を確認してください。');
- const l=await read(Number(id));
- add('h2','AMR基礎講座 第'+id+'回'+(l?'：'+l.title:''));
+ if(!/^[1-9]\d*[bc]?$/.test(id))throw Error('講座番号を確認してください。');
+ const l=await read(parseInt(id),(/^[345][bc]$/.test(id)?"00"+id:id.padStart(3,"0"))+".json");
+ if(!l?.originalHeading)add('h2','AMR基礎講座 第'+id+'回'+(l?'：'+l.title:''));
  if(!l){add('p','原文未確認のため、本文は未掲載です。');return}
  const article=add('article','');
  add('small',l.category,article);
  if(l.verified!==true)add('p','原文未確認。以下は既存の掲載内容です。',article);
  if(l.verified)renderLesson(l,article);else add('pre',l.body,article);
- const q=add('textarea','',article);q.placeholder='質問を入力（任意）';
+ add('hr','',article);const q=add('textarea','',article);q.placeholder='質問を入力（任意）';
  const copy=add('button',l.verified===true?'教材全文と質問をコピー':'掲載文と質問をコピー',article);
  const status=add('p','コピー後、ChatGPTに貼り付けてください。',article);
  const manual=add('textarea','',article);manual.hidden=true;manual.readOnly=true;
  copy.onclick=async()=>{
-  const data=['以下のAMR教材を前提に、機械設計者向けに日本語で答えてください。','AMR基礎講座 第'+id+'回：'+l.title,l.body,'質問：'+q.value].join('\n');
+  const data=['以下のAMR教材を前提に、機械設計者向けに日本語で答えてください。',l.originalHeading?'':'AMR基礎講座 第'+id+'回：'+l.title,l.body,'質問：'+q.value].join('\n');
   manual.value=data;
   try{await navigator.clipboard.writeText(data);status.textContent='コピーしました。ChatGPTに貼り付けてください。'}
   catch{manual.hidden=false;manual.select();status.textContent='選択された文章をコピーしてください。'}
@@ -76,6 +61,117 @@ function draw(parent,body){
 const line=(x,y,u,v,c='#107b87')=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" stroke-width="3"/>';
 const dot=(x,y,c='#d95f21')=>'<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+c+'"/>';
 const txt=(x,y,t)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'">'+t+'</text>';
+function plot(series){
+ const values=series.flat(),lo=Math.min(0,...values),hi=Math.max(.0001,...values);
+ return line(46,15,46,210)+line(46,210,485,210)+txt(23,20,+hi.toFixed(2))+txt(23,210,+lo.toFixed(2))+series.map((s,i)=>'<polyline fill="none" stroke="'+['#0c7981','#cc541d','#6d51a6'][i]+'" stroke-width="2.5" points="'+s.map((v,j)=>[46+432*j/(s.length-1),210-192*(v-lo)/(hi-lo)].join(',')).join(' ')+'"/>').join('');
+}
+const seq=f=>Array.from({length:121},(_,i)=>f(i/120));
+const {sin,cos,sqrt,PI,abs,min,max,exp}=Math;
+const labs={
+'13_19':['AMRの車体幅 mm,片側の余裕 mm',(w,m)=>['直進時に必要な幾何学上の通路幅 '+(w+2*m)+' mm',line(30,20,30,220)+line(470,20,470,220)+'<rect x="'+(30+440*m/(w+2*m))+'" y="55" width="'+440*w/(w+2*m)+'" height="130" fill="#aedbd9"/>'+txt(250,125,w+' mm')]],
+'13_33':['左車輪速度 m/s,右車輪速度 m/s,トレッド幅 mm',(l,r,b)=>{let v=(l+r)/2,w=(r-l)*1000/b;return ['車体中心の速度 '+v.toFixed(2)+' m/s　旋回半径 '+(w?(v/w).toFixed(2)+' m':'—')+'　旋回角速度 '+(w/rad).toFixed(1)+' °/s　'+(w>0?'左旋回':w<0?'右旋回':v?'直進':'停止'),'<polyline fill="none" stroke="#107b87" stroke-width="4" points="'+seq(t=>[250-(w?v/w*(1-cos(t*w))*120:0),220-(w?v/w*sin(t*w):v*t)*120].join(',')).join(' ')+'"/>']}],
+'14_23':['右車輪の直径 mm,左車輪の走行距離 m,トレッド幅 mm',(d,l,b)=>{let e=(d-200)*5*l,t=e/b;return ['移動距離差 '+e.toFixed(1)+' mm　角度ずれ '+(t/rad).toFixed(2)+'°　横方向の位置ずれ '+(t?(l*1000+e/2)*(1-cos(t))/t:0).toFixed(1)+' mm　'+(t>0?'左に曲がる':t<0?'右に曲がる':'直進'),line(250,220,250,20)+ '<polyline fill="none" stroke="#d95f21" stroke-width="3" points="'+seq(u=>[250-(t?190*(1-cos(t*u))/t:0),220-(t?190*sin(t*u)/t:190*u)].join(',')).join(' ')+'"/>']}],
+'14_45':['LiDAR観測値への補正ゲイン %',k=>['補正後の推定位置 '+(10.2-.002*k).toFixed(3)+' m']],
+'15_19':['走行速度 m/s,応答時間 s,減速度 m/s²,追加余裕距離 m',(v,t,a,m)=>['停止距離＋追加余裕距離 '+(v*t+v*v/2/a+m).toFixed(3)+' m　空走距離 '+Math.round(v*t*1000)+' mm　制動距離 '+Math.round(v*v*500/a)+' mm',plot([seq(x=>x*v*t+(x*v)**2/2/a+m)])]],
+'15_40':['摩擦係数 μ,制動輪への荷重配分 %',(u,p)=>{let a=9.81*p*u/100;return ['接地荷重 '+Math.round(49.05*p)+' N　最大摩擦力 '+Math.round(500*a)+' N　最大減速度 '+a.toFixed(2)+' m/s²　最短制動距離 '+(1.125/a).toFixed(2)+' m']}],
+'16_29':['比例ゲイン Kp,積分ゲイン Ki,微分ゲイン Kd',(p,i,d)=>{let x=0,v=0,s=0,y=[0];for(let j=1;j<=2000;j++){s+=(1-x)*.002;v+=(p*(1-x)+i*s-(d+1)*v-x)*.002;x+=v*.002;if(j%10===0)y.push(x)}return ['再現用の仮定　質量・減衰係数・ばね定数を各1としたモデル。原図とは応答が異なります。\nオーバーシュート '+max(0,100*(max(...y)-1)).toFixed(1)+'%　4秒後の偏差 '+(100*abs(1-x)).toFixed(1)+'%',plot([y,y.map(()=>1)])]}],
+'16_48':['モーター軸換算イナーシャ kg·m²,加速に使えるトルク N·m',(j,t)=>['角加速度 '+(t/j).toFixed(1)+' rad/s²　加速時間 '+(100*PI*j/3/t).toFixed(2)+' 秒']],
+'17_21':['AMR総質量 kg,走行速度 m/s,減速時間 秒,回生変換効率 %',(m,v,t,f)=>{let e=m*v*v/2,p=e*f/100/t;return ['運動エネルギー '+e.toFixed(1)+' J　回生電力量 '+(p*t).toFixed(1)+' J　平均回生電力 '+p.toFixed(1)+' W　最大回生電力 '+(2*p).toFixed(1)+' W',plot([seq(x=>2*p*(1-x))])]}],
+'17_42':['印加電圧 V,抵抗値 Ω',(v,r)=>['電流 '+(v/r).toFixed(2)+' A　消費電力 '+(v*v/r).toFixed(1)+' W']],
+'17_49':['繰り返し間隔 秒',t=>['1分間の減速回数 '+(60/t).toFixed(1)+' 回　平均発熱量 '+(450/t).toFixed(1)+' W']],
+'18_23':['目標速度 m/s,最大加速度 m/s²,最大ジャーク m/s³',(v,a,j)=>{let h=min(a/j,sqrt(v/j)),t=v/(h*j)+h,b=v/a;return ['台形 '+b.toFixed(2)+' 秒 / '+(v*b/2).toFixed(3)+' m　S字 '+t.toFixed(2)+' 秒 / '+(v*t/2).toFixed(3)+' m　増加率 '+(100*(t/b-1)).toFixed(1)+'%\n速度・加速度（緑＝台形、橙＝S字）',plot([seq(x=>min(v,x*t*a)),seq(x=>{let u=x*t;return u<h?j*u*u/2:u>t-h?v-j*(t-u)**2/2:j*h*(u-h/2)})])+'</svg><svg viewBox="0 0 500 240" width="100%" font-size="14">'+plot([seq(x=>x*t<b?a:0),seq(x=>j*min(x*t,h,t-x*t))])]}],
+'18_35':['AMR総質量 kg,ジャーク m/s³',(m,j)=>['慣性力の変化率 '+(m*j).toFixed(1)+' N/s　到達時間 '+(1/j).toFixed(2)+' 秒　慣性力 '+m+' N']],
+'18_56':['重心高さ mm,底面幅 mm,静止摩擦係数 μ',(h,b,u)=>['滑り '+(9.81*u).toFixed(2)+' m/s²　転倒 '+(4.905*b/h).toFixed(2)+' m/s²']],
+'19_15':['電流 A,コイル抵抗 Ω',(i,r)=>['銅損 '+(i*i*r).toFixed(1)+' W']],
+'19_47':['加速トルク N·m,加速時間 s,定速トルク N·m,定速時間 s,減速トルク N·m,減速時間 s,停止時間 s,定格トルク N·m',(a,b,c,d,e,f,g,h)=>{let r=sqrt((a*a*b+c*c*d+e*e*f)/(b+d+f+g));return ['RMSトルク '+r.toFixed(2)+' N·m　定格比 '+(100*r/h).toFixed(1)+'%']}],
+'19_69':['モーターの損失 W,熱抵抗 K/W,周囲温度 ℃',(p,r,t)=>['温度上昇 '+(p*r).toFixed(1)+'℃　定常到達温度 '+(t+p*r).toFixed(1)+'℃']],
+'19_89':['熱時定数 分,発熱量 W,熱抵抗 K/W',(t,p,r)=>['10分後 '+(30+p*r*(1-exp(-10/t))).toFixed(1)+'℃　定常 '+(30+p*r).toFixed(1)+'℃　95%到達 '+(Math.log(20)*t).toFixed(1)+' 分',plot([seq(x=>30+p*r*(1-exp(-120*x/t)))])]],
+'20_7':['電気角 °',t=>[['U','V','W'].map((k,i)=>k+'相 '+(10*cos((t-120*i)*rad)).toFixed(1)+' A').join('　'),'<circle cx="250" cy="120" r="95" stroke="#abc" fill="none"/>'+line(250,120,250+95*cos(t*rad),120-95*sin(t*rad))+dot(250+95*cos(t*rad),120-95*sin(t*rad))]],
+'20_18':['電源電圧 V,デューティ比 %',(v,d)=>['平均電圧 '+(v*d/100).toFixed(1)+' V',plot([seq(x=>x*4%1<d/100?v:0),seq(()=>v*d/100)])]],
+'20_42':['q軸電流 A,トルク定数 N·m/A,減速比 :1,車輪直径 mm',(i,k,r,d)=>['モーター '+(i*k).toFixed(2)+' N·m　車輪軸 '+(.9*i*k*r).toFixed(2)+' N·m　駆動力 '+(1800*i*k*r/d).toFixed(1)+' N']],
+'20_55':['供給電圧 V,回転速度 rpm',(v,n)=>['逆起電力 '+(n/100).toFixed(1)+' V　電圧余裕 '+(v-n/100).toFixed(1)+' V　交点 '+v*100+' rpm']],
+'20_64':['d軸電流 A',i=>['最大Iq '+sqrt(400-i*i).toFixed(2)+' A　上限 '+(sqrt(400-i*i)*5).toFixed(1)+'%']],
+'20_72':['回転角度 °,磁極数 極',(a,p)=>['機械角 '+a+'°　電気角（累積） '+a*p/2+'°',Array.from({length:p},(_,i)=>dot(250+90*cos(a*rad+2*PI*i/p),120-90*sin(a*rad+2*PI*i/p),i%2?'#267dc1':'#d64d26')).join('')]],
+'21_21':['走行速度 m/s,測定周波数 Hz',(v,f)=>['測定周期 '+(1000/f).toFixed(1)+' ms　移動距離 '+(1000*v/f).toFixed(1)+' mm']],
+'21_39':['平均化するデータ数 点,ノイズの大きさ m/s',(n,r)=>{let z=seq(x=>x<.3?.5:1),y=z.map((v,i)=>v+r*sin(i*19.71)*cos(i*3.7));return ['群遅延 '+25*(n-1)+' ms　再現用の人工データ（緑＝測定値、橙＝移動平均、紫＝真値）',plot([y,y.map((v,i)=>y.slice(max(0,i-n+1),i+1).reduce((s,x)=>s+x,0)/min(i+1,n)),z])]}],
+'21_50':['カットオフ周波数 Hz',f=>[[1,5,10,30,100].map(x=>x+' Hz　'+(100/sqrt(1+(x/f)**2)).toFixed(1)+'%').join('\n')]],
+'21_59':['カットオフ周波数 Hz',f=>['時定数 '+(500/PI/f).toFixed(1)+' ms　95%応答時間 '+(Math.log(20)*500/PI/f).toFixed(1)+' ms']],
+'21_66':['実際の振動周波数 Hz,サンプリング周波数 Hz',(f,s)=>{let g=f-s*Math.round(f/s);return ['折り返し後の周波数 '+abs(g)+' Hz',plot([seq(x=>sin(2*PI*f*x)),seq(x=>sin(2*PI*g*x))])]}],
+'21_87':['走行速度 m/s,追加処理遅延 ms',(v,t)=>['追加移動距離 '+(v*t).toFixed(1)+' mm']],
+'22_33':['AMR総重量 kg,駆動輪への荷重割合 %,摩擦係数 μ,車輪軸トルク N·m,車輪直径 mm,要求加速度 m/s²',(m,p,u,t,d,a)=>{let x=4000*t/d,y=9.81*m*u*p/100;return ['モーター '+Math.round(x)+' N　摩擦 '+Math.round(y)+' N　要求 '+Math.round(m*a)+' N　理論最大加速度 '+(min(x,y)/m).toFixed(2)+' m/s²']}],
+'22_47':['要求加速度 m/s²,摩擦係数 μ,設計余裕係数 倍',(a,u,k)=>['必要な駆動輪荷重割合 '+(100*a*k/u/9.81).toFixed(1)+'%']],
+'22_54':['重心高さ m,ホイールベース m,加速度 m/s²',(h,b,a)=>{let x=300*a*h/b/9.81;return ['荷重移動量 '+x.toFixed(1)+' kg相当　前 '+(50-x/3).toFixed(1)+'%　後 '+(50+x/3).toFixed(1)+'%']}],
+'22_78':['車輪の周速度 m/s,実際の車体速度 m/s',(v,u)=>[u>v?'駆動時の計算範囲外':'駆動時のスリップ率 '+(100*(1-u/v)).toFixed(1)+'%']],
+'22_84':['エンコーダから計算した距離 m,スリップ率 %',(d,s)=>['実際の移動距離 '+(d*(1-s/100)).toFixed(2)+' m　位置推定誤差 '+10*d*s+' mm']],
+'22_102':['走行速度 m/s,摩擦係数 μ,制動輪荷重割合 %,検知から制動開始まで ms,制御上の最大減速度 m/s²',(v,u,p,t,a)=>{let b=500*v*v/min(a,9.81*u*p/100);return ['理論停止距離 '+Math.round(v*t+b)+' mm　空走距離 '+Math.round(v*t)+' mm　制動距離 '+Math.round(b)+' mm']}],
+'23_22':['実際の車輪直径 mm,登録した車輪径の誤差 mm,実際の走行距離 m',(d,e,l)=>['エンコーダによる推定距離 '+(l*(1+e/d)).toFixed(3)+' m　位置推定誤差 '+(1000*l*e/d).toFixed(1)+' mm']],
+'23_50':['予測位置 m,LiDAR測定位置 m,予測の標準偏差 mm,LiDARの標準偏差 mm',(x,z,p,r)=>{let k=p*p/(p*p+r*r);return ['予測 '+(100-100*k).toFixed(1)+'%　LiDAR '+(100*k).toFixed(1)+'%\nカルマンゲイン '+k.toFixed(3)+'　補正後の推定位置 '+(x+k*(z-x)).toFixed(3)+' m　標準偏差 '+(p*sqrt(1-k)).toFixed(1)+' mm','<rect x="30" y="90" width="440" height="60" fill="#d95f21"/><rect x="30" y="90" width="'+440*(1-k)+'" height="60" fill="#107b87"/>'+txt(250,65,'予測 ／ LiDAR') ]}],
+'23_79':['取付角度誤差 °,測定対象までの距離 m',(t,d)=>['測定点の横方向座標誤差 '+(1000*d*sin(t*rad)).toFixed(1)+' mm']]
+};
+function simulate(a,[key,settings]){
+ const [names,fn]=labs[key];
+ if(key==='20_72')settings.push([2,12,8]);
+ if(key==='21_66')settings.push([10,50,10]);
+ const fields=names.split(',').map((s,i)=>{
+ let [name,unit]=s.split(' '),[lo,hi,v]=settings[i].map(Number);
+ return [name,lo,hi,v,unit==='極'?2:unit==='点'||unit==='Hz'?1:hi>=100?1:hi<=.1?.001:hi<=5?.01:.1,' '+unit];
+ });
+ panel(a,'操作して確認',fields,fn);
+}
+ 
+function extras(a,s,l,i){
+ figure(a,l.number,s);
+ if(l.sim?.[i])simulate(a,l.sim[i]);
+ if(l.charts?.[i]){
+ const rows=l.charts[i],v=rows.map(r=>r.split(': ')[1].split(', ').map(c=>Number(c.match(/-?\d+(?:\.\d+)?/g).at(-1))));
+ if(v.length>1&&v.every(row=>row.length===v[0].length))draw(a,plot(v[0].map((_,k)=>v.map(r=>r[k]))));
+ const det=add('details','',a);add('summary','グラフのデータ',det);add('pre',rows.join('\n'),det)
+ }
+ if(s.startsWith('サンプリング周波数による測定')){
+ panel(a,'サンプリング周波数',[['周波数',5,50,10,1,' Hz']],f=>[f+' 回　'+(1000/f).toFixed(1)+' ms',plot([seq(x=>sin(x*4*PI))])+Array.from({length:f},(_,j)=>dot(46+432*j/f,114-96*sin(j*4*PI/f))).join('')])
+ }
+ if(l.number===23&&s.startsWith('各センサーのデータ'))draw(a,[100,200,20].map((f,k)=>txt(84,60+60*k,['エンコーダ','IMU','LiDAR'][k]+' '+f+'Hz')+Array.from({length:f/10+1},(_,j)=>dot(180+j*2850/f,55+60*k)).join('')).join('')+txt(320,222,'0 〜 100 ms'));
+ if(s.startsWith('分散が小さい・'))draw(a,plot([.06,.16].map(w=>seq(t=>exp(-(((t-.5)/w)**2)/2)/w))));
+ if(s.startsWith('車体の移動量を地図上'))draw(a,line(75,200,460,200)+line(75,200,75,20)+line(75,200,390,55,'#d95f21')+line(390,55,390,200,'#abc')+txt(220,220,'ΔX')+txt(416,130,'ΔY')+txt(215,110,'v Δt')+txt(135,188,'θ'));
+ if(s.startsWith('台形速度パターン\nS字'))draw(a,plot([seq(t=>min(1,t*3,(1-t)*3)),seq(t=>.5-.5*cos(PI*min(1,t*3,(1-t)*3)))]));
+ if(s.startsWith('低速\n0.5m/s'))draw(a,[.5,1,1.5].map((v,i)=>line(130,55+65*i,130+230*v,55+65*i)+txt(70,60+65*i,v+' m/s')).join(''));
+ if(s.startsWith('LiDARを車体中心から300mm'))draw(a,line(65,190,250,190)+line(250,190,400,40,'#d95f21')+dot(250,190)+txt(145,213,'300 mm')+txt(333,176,'45°')+txt(420,32,'測定方向'));
+ if(s.startsWith('平行移動（Translation）'))draw(a,line(75,110,200,110)+dot(75,110)+dot(200,110)+line(305,160,445,160)+line(305,160,404,61)+txt(135,195,'平行移動')+txt(375,195,'回転'));
+ const diagrams={
+ '1:1. AMRとは':['上位システム','自律走行系','制御系','駆動系','機械系'],
+ '2:① 差動二輪':['左車輪','車体','右車輪'],
+ '3:モーター\n回転力':['モーター','減速機','車輪'],
+ '7:センサー情報から':['センサー情報','自己位置推定','地図'],
+ '10:上位システム（':['上位システム','AMR','駆動系'],
+ '16:位置・速度・電流':['位置制御','速度制御','電流制御','モーター'],
+ '16:二慣性系':['モーター','ばね・減衰','負荷'],
+ '17:加速・力行時':['バッテリー','ドライバ','モーター'],
+ '18:経路計画\n':['経路計画','軌道生成','追従制御'],
+ '19:モーター巻線（':['巻線','鉄心','ケース','取付板'],
+ '20:固定座標系':['U・V・W','座標変換','d・q'],
+ '22:目標走行速度':['指令','トルク制御','車輪','車体'],
+ '23:エンコーダ\n移動量':['各センサー','センサーフュージョン','状態推定','走行制御'],
+ '23:① 予測':['予測','補正','次の予測']
+ };
+ for(const [k,arr] of Object.entries(diagrams))if((l.number+':'+s).startsWith(k)){
+ let w=460/arr.length;
+ draw(a,arr.map((t,j)=>'<rect x="'+(22+j*w)+'" y="85" width="'+(w-8)+'" height="64" rx="8" fill="#d6ebee"/><text text-anchor="middle" x="'+(18+j*w+w/2)+'" y="122" font-size="'+min(15,(w-12)/t.length)+'">'+t+'</text>').join(''));
+ }
+}
+function figure(a,n,s){
+ const wheel='<circle cx="210" cy="115" r="80" fill="#dceef0" stroke="#205273" stroke-width="5"/>'+dot(210,115);
+ if(/^(2\. 走行抵抗とは|3\. 転がり抵抗)/.test(s))draw(a,wheel+line(40,198,460,198)+line(210,115,410,115)+txt(414,120,'▶')+txt(372,95,'駆動力')+line(210,188,78,188,'#d95f21')+txt(70,194,'◀')+txt(90,165,'転がり抵抗'));
+ if(s.startsWith('2. 車輪径と段差'))draw(a,wheel+line(50,198,278,198)+line(278,198,278,160)+line(278,160,460,160)+line(210,115,278,160)+dot(278,160)+txt(310,190,'h')+txt(246,124,'R'));
+ if(s.startsWith('2. A相・B相'))draw(a,[0,1].map(k=>txt(36,80+100*k,k?'B':'A')+'<polyline stroke="'+(k?'#ce5525':'#107b87')+'" stroke-width="3" fill="none" points="'+seq(t=>[70+t*400,100+100*k-(sin(6*PI*t-k*PI/2)>0?55:0)].join(',')).join(' ')+'"/>').join(''));
+ if(s.startsWith('1. AMRの走行パターン'))draw(a,line(26,180,474,180)+line(26,180,112,55)+line(112,55,290,55)+line(290,55,376,180)+['加速','定速','減速','停止'].map((t,j)=>txt(68+j*119,212,t)).join(''));
+ if(s.startsWith('1. IMUとは'))draw(a,line(245,150,420,180)+line(245,150,70,180)+line(245,150,245,32)+txt(438,185,'X')+txt(50,185,'Y')+txt(245,22,'Z')+'<ellipse cx="245" cy="150" rx="105" ry="39" fill="none" stroke="#ce5525" stroke-width="3"/>'+txt(270,212,'Yaw'));
+ if(s.startsWith('2. SLAMの中心'))draw(a,line(60,30,440,30)+line(440,30,440,213)+line(60,30,60,213)+Array.from({length:13},(_,i)=>{let t=PI*i/12,r=min(190/abs(cos(t)),150/sin(t));return line(250,180,250+r*cos(t),180-r*sin(t),'#9ccbcf')}).join('')+dot(250,180)+txt(250,210,'LiDAR'));
+ if(s.startsWith('2. A*')||s.startsWith('2. 経路計画は'))draw(a,'<rect x="187" y="85" width="135" height="125" rx="5" fill="#607687"/><path d="M48 177H124V48H396V177H459" stroke="#107b87" stroke-width="5" fill="none"/>'+dot(48,177)+dot(459,177)+txt(50,210,'出発')+txt(457,210,'到着')+txt(253,75,'障害物'));
+ if(s.startsWith('2. 安全レーザ')||s.startsWith('1. 安全LiDAR'))draw(a,'<path d="M110 120L417 14Q480 120 417 226Z" fill="#f8db8c"/><path d="M110 120L290 58Q320 120 290 182Z" fill="#fcab87"/><rect x="20" y="67" width="90" height="106" rx="8" fill="#accdd1"/>'+txt(65,125,'AMR')+txt(235,125,'保護領域')+txt(376,125,'警告領域'));
+ if(s.startsWith('2. バッテリー容量'))draw(a,'<rect x="65" y="60" width="350" height="120" rx="12" fill="#c4e5df" stroke="#107b87"/><rect x="415" y="95" width="22" height="50" fill="#107b87"/>'+txt(240,126,'電圧（V） × 容量（Ah） ＝ 電力量（Wh）'));
+ if(s.startsWith('3. メカ設計で重要な「位置ずれ'))draw(a,line(250,35,365,95)+line(250,205,365,145)+line(365,95,460,95)+line(365,145,460,145)+line(35,120,460,120,'#abc')+line(50,93,190,93)+txt(196,98,'▶')+txt(117,75,'進入方向')+txt(370,198,'テーパーガイド'));
+ if(s.startsWith('1. モーターと減速機'))draw(a,'<circle cx="145" cy="115" r="42" fill="#c4e5df"/><circle cx="271" cy="115" r="84" fill="#b4d4e9"/>'+txt(145,120,'入力')+txt(271,120,'出力')+txt(250,224,'減速機'));
+}
 const rad=Math.PI/180;
 function panel(parent,title,fields,fn){
  const p=add('section','',parent);
@@ -94,7 +190,11 @@ function panel(parent,title,fields,fn){
  update();
 }
 function renderLesson(l,a){
- for(const s of l.body.split('\n\n')){
+ for(const [idx,s] of l.body.split('\n\n').entries()){
+ if(l.originalHeading===s){add('h2',s,a);continue}
+ if(l.originalHeading&&s===l.title){add('h3',s,a);continue}
+ if(l.sim?.[idx]){const d=add('details','',a);add('summary','原文の操作例と計算条件',d);add('p',s,d);extras(a,s,l,idx);continue}
+ extras(a,s,l,idx);
  const rows=s.split('\n');
  if(s.startsWith('座標変換シミュレーション')){
  panel(a,rows[0],[['センサー取付位置 X',-300,500,300,1,' mm'],['センサー取付位置 Y',-300,300,100,1,' mm'],['センサー取付角度',-90,90,30,1,'°'],['センサー正面の障害物までの距離',300,1200,1000,1,' mm']],(x,y,t,d)=>{
@@ -110,12 +210,14 @@ function renderLesson(l,a){
  panel(a,rows[0],[['車体原点から移載基準点まで',200,2000,800,1,' mm'],['車体の停止角度誤差',0,3,.5,.01,'°']],(r,t)=>['移載基準点の横方向誤差 '+(r*Math.sin(t*rad)).toFixed(2)+' mm']);continue}
  if(s.startsWith('時刻のずれによる座標誤差')){
  panel(a,rows[0],[['AMR走行速度',.1,3,1.5,.1,' m/s'],['測定時刻のずれ',0,300,100,1,' ms']],(v,t)=>['直進時の位置変換誤差 '+Number((v*t).toFixed(2))+' mm']);continue}
- if(s.startsWith('設計レビュー用チェックリスト')){
+ if(rows[0].endsWith('チェックリスト')&&rows.length>1){
+ if(rows[1]==='0/10'){const rr=rows.splice(1).slice(1).filter(t=>t!=='チェックリストをコピー');while(rr.length)rows.push(rr.splice(0,2).join('　'))}
  const p=add('section','',a),title=add('strong',rows.shift(),p),checks=rows.map(row=>{const label=add('label','',p),c=add('input','',label);c.type='checkbox';label.append(row);c.onchange=refresh;return c});
  function refresh(){title.textContent='設計レビュー用チェックリスト　'+checks.filter(c=>c.checked).length+'/'+checks.length}
  refresh();add('button','チェックリストをコピー',p).onclick=()=>navigator.clipboard.writeText(rows.map((r,i)=>(checks[i].checked?'☑ ':'☐ ')+r).join('\n'));continue}
  if(s.startsWith('map 地図座標系')){
  draw(a,line(150,25,150,145)+line(150,145,80,204,'#d95f21')+line(150,145,250,204,'#d95f21')+line(150,145,415,204,'#d95f21')+rows.slice(0,5).map((t,i)=>txt(i%2?337:150,23+i*30,t)).join('')+rows.slice(5,8).map((t,i)=>txt(80+i*168,225,t)).join(''));add('p',rows.slice(8).join('　'),a);continue}
+ if(s.includes('|')&&!rows[0].includes('|')){while(rows.length&&!rows[0].includes('|'))add('p',rows.shift(),a)}
  if(s.includes('|')&&rows.every(r=>r.includes('|'))){
  const table=add('table','',add('div','',a));rows.forEach((row,i)=>{const tr=add('tr','',table);row.split('|').forEach(cell=>add(i?'td':'th',cell,tr))});continue}
  add(/^\d+\. |^(参考資料|次回予告)$/.test(s)?'h3':s.startsWith('XML\n')?'pre':'p',s.replaceAll('**',''),a);
@@ -123,7 +225,7 @@ function renderLesson(l,a){
  if(s==='ROSで一般的に使用される車体座標系')draw(a,line(250,140,430,175)+line(250,140,85,195)+line(250,140,250,28)+txt(450,180,'X 前方')+txt(70,218,'Y 左方')+txt(250,21,'Z 上方')+dot(250,140));
  if(s.startsWith('odom：'))draw(a,line(50,200,450,40)+line(50,200,300,100,'#d95f21')+line(300,100,300,140,'#d95f21')+line(300,140,450,80,'#d95f21')+txt(360,40,'odom 10.2m')+txt(390,140,'map 10.0m'));
  }
- if(window.MathJax?.typesetPromise)MathJax.typesetPromise([a]);
+ if(window.MathJax?.startup?.promise)MathJax.startup.promise.then(()=>MathJax.typesetPromise([a]));
 }
 start().catch(e=>add('p',e.message));
 </script></html>
