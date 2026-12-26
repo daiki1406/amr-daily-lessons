@@ -31,7 +31,7 @@ async function start(){
  if(!l){add('p','原文未確認のため、本文は未掲載です。');return}
  const article=add('article','');
  add('small',l.category,article);
- if(l.number===25 && l.verified===undefined)l.verified=true;
+ if(l.number>=25 && l.verified===undefined)l.verified=true;
  if(l.verified!==true)add('p','原文未確認。以下は既存の掲載内容です。',article);
  if(l.verified)renderLesson(l,article);else add('pre',l.body,article);
  add('hr','',article);const q=add('textarea','',article);q.placeholder='質問を入力（任意）';
@@ -193,7 +193,8 @@ function panel(parent,title,fields,fn){
 function renderLesson(l,a){
  for(const [idx,s] of l.body.split('\n\n').entries()){
  if(s.startsWith('## ')){add('h3',s.slice(3),a);continue}
- if(s==='[操作シミュレーションを開く](simulations/025.html)'){const link=add('a','操作シミュレーションを開く',a);link.href='simulations/025.html';const frame=add('iframe','',a);frame.src=link.href;frame.title='Pure Pursuit';frame.style.cssText='width:100%;height:680px;border:0';continue}
+ if(/^\[操作シミュレーションを開く\]\(simulations\/\d+\.html\)$/.test(s)){const link=add('a','操作シミュレーションを開く',a);link.href=s.match(/\(([^()]+)\)$/)[1];const frame=add('iframe','',a);frame.src=link.href;frame.title='操作シミュレーション';frame.style.cssText='width:100%;height:680px;border:0';continue}
+ if(/^!\[.*\]\(figures\/\d+\.svg\)$/.test(s)){const img=add('img','',a);img.src=s.match(/\(([^()]+)\)$/)[1];img.alt=s.match(/\[(.*?)\]/)[1];img.style.width='100%';continue}
  if(l.originalHeading===s){add('h2',s,a);continue}
  if(l.originalHeading&&s===l.title){add('h3',s,a);continue}
  if(l.sim?.[idx]){const d=add('details','',a);add('summary','原文の操作例と計算条件',d);add('p',s,d);extras(a,s,l,idx);continue}
